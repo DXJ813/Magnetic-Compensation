@@ -8,9 +8,9 @@ import matplotlib.font_manager as fm
 
 # ================= 科研配色定义 =================
 C_TRUTH = "#F40606"  # 代表真值基准
-C_RAW = "#FE7004"  # 代表原始的、受污染的输入
+C_RAW = "#FE6C04"  # 代表原始的、受污染的输入
 C_COMP = "#009EF9"  # 代表补偿后的结果
-C_INTER = "#06F9B8"  # 代表预测的干扰信号
+C_INTER = "#00FB60"  # 代表预测的干扰信号
 C_GRID = "#B0B0B0"  # 用于网格线
 
 # 设置全局绘图风格参数 (可选，统一字体等)
@@ -28,9 +28,9 @@ plt.rcParams.update(
 
 # ================= 数据集位置 =================
 DATA_PATHS = {
-    "Flt1002": "/home/dxj/datasets/aeromagnetic compensation/Flt1002_train.h5",
-    "Flt1003": "/home/dxj/datasets/aeromagnetic compensation/Flt1003_train.h5",
-    "Flt1007": "/home/dxj/datasets/aeromagnetic compensation/Flt1007_train.h5",
+    "Flt1002": "/home/dxj/Datasets/aeromagnetic compensation/Flt1002_train.h5",
+    "Flt1003": "/home/dxj/Datasets/aeromagnetic compensation/Flt1003_train.h5",
+    "Flt1007": "/home/dxj/Datasets/aeromagnetic compensation/Flt1007_train.h5",
 }
 FS = 10.0  # 采样频率
 RIDGE_ALPHA = 0.001  # 岭回归正则化系数
@@ -217,9 +217,15 @@ class TLModul:
         l1_norm = np.mean(np.abs(self.coeffs))
 
         print(f"✅ 训练成功。模型诊断报告:")
-        print(f"[1] 干扰强度 (物理): {intensity_nt:.2f} nT  (飞机在机动时产生的实际磁噪声)")
-        print(f"[2] 磁性脏度 (L1模): {l1_norm:.4f}          (系数平均大小，反映机体磁性耦合程度)")
-        print(f"[3] 矩阵病态 (Cond): {cond_num:.2e}         (多重共线性程度，越大越依赖正则化)")
+        print(
+            f"[1] 干扰强度 (物理): {intensity_nt:.2f} nT  (飞机在机动时产生的实际磁噪声)"
+        )
+        print(
+            f"[2] 磁性脏度 (L1模): {l1_norm:.4f}          (系数平均大小，反映机体磁性耦合程度)"
+        )
+        print(
+            f"[3] 矩阵病态 (Cond): {cond_num:.2e}         (多重共线性程度，越大越依赖正则化)"
+        )
 
         return self.coeffs
 
@@ -298,84 +304,65 @@ def evaluate_and_plot(compensator, data, title_prefix):
     # ================= 绘图 1: 时域总览 =================
     t_axis = np.arange(len(mag_in)) / FS
 
-    # 1. 创建画布和子图
-    fig, (ax1, ax2) = plt.subplots(nrows=2, ncols=1, sharex=True, figsize=(14, 10))
-
-    # --- 子图 1: 补偿效果对比 (去趋势) ---
-    dt_in    = signal.detrend(mag_in[valid])
-    dt_comp  = signal.detrend(mag_comp[valid])
-    dt_truth = signal.detrend(mag_truth[valid])
     t_valid = t_axis[valid]
-    interf_valid = interference[valid]  # 假设干扰也要切片对齐
+    dt_in = signal.detrend(mag_in[valid])
+    dt_comp = signal.detrend(mag_comp[valid])
+    dt_truth = signal.detrend(mag_truth[valid])
+    interf_valid = interference[valid]
 
-    ax1.set_title(
+    plt.figure(figsize=(14, 10))  # 独立画布 1
+    plt.title(
         f"{title_prefix}: Compensation Results (Detrended)",
         fontsize=14,
         fontweight="bold",
     )
 
-    ax1.plot(
+    plt.plot(
         t_valid,
         dt_in,
         color=C_RAW,
         alpha=0.4,
-        linewidth=1.2,
+        linewidth=2,
         label="Original Mag5 (Input Data)",
     )
-    ax1.plot(
+    plt.plot(
         t_valid,
         interf_valid,
         color=C_INTER,
-        linewidth=1.5,
+        linewidth=2,
         alpha=0.6,
         linestyle="-",
         label="Predicted Interference",
     )
-    ax1.plot(
-        t_valid,
-        dt_truth,
-        color=C_TRUTH,
-        linewidth=1.5,
-        alpha=0.9,
-        label="Mag1 Truth",
+    plt.plot(
+        t_valid, dt_truth, color=C_TRUTH, linewidth=3, alpha=0.9, label="Mag1 Truth"
     )
-    ax1.plot(
-        t_valid,
-        dt_comp,
-        color=C_COMP,
-        linewidth=2,
-        alpha=0.9,
-        label="Mag5 Compensate",
+    plt.plot(
+        t_valid, dt_comp, color=C_COMP, linewidth=3, alpha=0.9, label="Mag5 Compensate"
     )
 
-    ax1.set_ylabel("Magnetic Field (nT)")
-    legend1 = ax1.legend(
-        loc="upper right", frameon=True, shadow=False, edgecolor="#CCCCCC"
-    )
-    legend1.get_frame().set_alpha(0.9)  # 图例背景稍微透明一点
-    ax1.grid(True, which="both", linestyle=":", color=C_GRID, linewidth=1)
+    plt.xlabel("Time (s)")
+    plt.ylabel("Magnetic Field (nT)")
+    plt.grid(True, which="both", linestyle=":", color=C_GRID, linewidth=1)
+    legend1 = plt.legend(loc="upper right", frameon=True, edgecolor="#CCCCCC")
+    legend1.get_frame().set_alpha(0.9)
+    plt.tight_layout()
+    # 如果在交互式环境下（如 PyCharm/Jupyter），此时可以不写 show，等最后统一显示
+    # plt.show()
 
-    # --- 子图 2: 原始总场数据 ---
-    ax2.set_title(
+    # ==========================================
+    # 图表 2: 原始总场数据 (包含直流分量)
+    # ==========================================
+    plt.figure(figsize=(14, 6))  # 独立画布 2
+    plt.title(
         "Raw Total Field Data (DC Component Included)", fontsize=12, fontweight="bold"
     )
 
-    ax2.plot(
-        t_valid,
-        mag_in[valid],
-        color=C_RAW,
-        linewidth=1.5,
-        alpha=0.7,
-        label="Raw Mag5",
+    plt.plot(
+        t_valid, mag_in[valid], color=C_RAW, linewidth=1.5, alpha=0.7, label="Raw Mag5"
     )
-    ax2.plot(
-        t_valid,
-        mag_truth[valid],
-        color=C_TRUTH,
-        linewidth=1.5,
-        label="Raw Mag1",
-    )
-    ax2.plot(
+    plt.plot(t_valid, mag_truth[valid], color=C_TRUTH, linewidth=1.5, label="Raw Mag1")
+    plt.plot(
         t_valid,
         mag_comp[valid],
         color=C_COMP,
@@ -384,17 +371,14 @@ def evaluate_and_plot(compensator, data, title_prefix):
         label="Mag5 Compensate",
     )
 
-    ax2.set_xlabel("Time (s)")
-    ax2.set_ylabel("Total Field (nT)")
-    legend2 = ax2.legend(
-        loc="upper right", frameon=True, shadow=False, edgecolor="#CCCCCC"
-    )
+    plt.xlabel("Time (s)")
+    plt.ylabel("Total Field (nT)")
+    plt.grid(True, which="both", linestyle=":", color=C_GRID, linewidth=1)
+    legend2 = plt.legend(loc="upper right", frameon=True, edgecolor="#CCCCCC")
     legend2.get_frame().set_alpha(0.9)
-    ax2.grid(True, which="both", linestyle=":", color=C_GRID, linewidth=1)
 
     plt.tight_layout()
-    plt.subplots_adjust(hspace=0.15)  # 微调子图间距
-    plt.show()
+    plt.show()  # 统一弹出所有窗口
 
     # ================= 绘图 2: 带通滤波后的频段评估图 =================
     fig_bp = plt.figure(figsize=(14, 6))
@@ -406,8 +390,8 @@ def evaluate_and_plot(compensator, data, title_prefix):
     )
 
     # 带通滤波
-    bp_in    = compensator.bandpass_filter(mag_in)
-    bp_comp  = compensator.bandpass_filter(mag_comp)
+    bp_in = compensator.bandpass_filter(mag_in)
+    bp_comp = compensator.bandpass_filter(mag_comp)
     bp_truth = compensator.bandpass_filter(mag_truth)
 
     bp_in_valid = bp_in[valid]
@@ -493,14 +477,14 @@ def main():
     )
     evaluate_and_plot(compensator, train_data, f"(train_data)")
 
-    print("\n" + "=" * 50)
-    print("阶段二: 验证对比")
-    print("=" * 50)
+    # print("\n" + "=" * 50)
+    # print("阶段二: 验证对比")
+    # print("=" * 50)
 
-    for test_key, test_line, desc in CONFIG_TESTS:
-        test_data = load_line_data(test_key, test_line)
-        if test_data:
-            evaluate_and_plot(compensator, test_data, f"(test_line)")
+    # for test_key, test_line, desc in CONFIG_TESTS:
+    #     test_data = load_line_data(test_key, test_line)
+    #     if test_data:
+    #         evaluate_and_plot(compensator, test_data, f"(test_line)")
 
 
 if __name__ == "__main__":
