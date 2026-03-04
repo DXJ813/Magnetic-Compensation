@@ -9,17 +9,17 @@ np.set_printoptions(linewidth=200, precision=4, suppress=True)
 
 def inspect_checkpoint(path):
     print("=" * 60)
-    print(f"🔍 正在检查模型文件: {path}")
+    print(f"正在检查模型文件: {path}")
     print("=" * 60)
 
     if not os.path.exists(path):
-        print(f"❌ 错误: 找不到文件 {path}")
+        print(f"错误: 找不到文件 {path}")
         return
 
     try:
         checkpoint = torch.load(path, map_location='cpu', weights_only=False)
     except Exception as e:
-        print(f"❌ 读取失败\n错误详情: {e}")
+        print(f"读取失败\n错误详情: {e}")
         return
 
     # ================= 1. 读取配置与备注 =================
@@ -31,12 +31,12 @@ def inspect_checkpoint(path):
         if 'note' in cfg:
             print(f"\n备注: \033[1;33m{cfg['note']}\033[0m")
     else:
-        print("⚠️  此模型未包含 Config 信息 (可能是旧版本代码训练的)")
+        print("此模型未包含 Config 信息 (可能是旧版本代码训练的)")
 
     # ================= 2. 训练状态与 Loss 分析 (新增) =================
     print("\n训练状态与 Loss 分析")
     is_trained = checkpoint.get('trained', False)
-    status = "✅ 已训练完成" if is_trained else "⚠️ 未训练 / 训练中断"
+    status = "已训练完成" if is_trained else "未训练 / 训练中断"
     print(f"训练状态: {status}")
 
     # 读取 Loss 历史
@@ -59,9 +59,9 @@ def inspect_checkpoint(path):
             plt.tight_layout()
             plt.show()
         except Exception as e:
-            print(f"⚠️ 无法绘图: {e}")
+            print(f"无法绘图: {e}")
     else:
-        print("⚠️  未找到 Loss 历史记录")
+        print("未找到 Loss 历史记录")
 
     # ================= 3. 检查数据归一化器 =================
     print("\n归一化参数检查")
@@ -83,7 +83,6 @@ def inspect_checkpoint(path):
         state_dict = checkpoint['model_state']
         print(f"包含层数: {len(state_dict)} 个权重张量")
         
-        # 只打印前几层的信息，避免刷屏
         print("关键层维度:")
         for key, tensor in state_dict.items():
             # 只显示 LSTM 层的权重和 输出层 FC 的权重
@@ -100,7 +99,7 @@ if __name__ == "__main__":
 
     os.system('cls' if os.name == 'nt' else 'clear') 
     
-    default_path = "/home/dxj/Models/TL model/lstm_model2.pth"
+    default_path = "/home/dxj/Models/TL model/lstm_model11.pth"
     if len(sys.argv) > 1:
         target_path = sys.argv[1]
     else:

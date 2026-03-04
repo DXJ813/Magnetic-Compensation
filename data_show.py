@@ -80,9 +80,9 @@ LABEL_MAP = {
     'ins_lat': '惯导: 纬度 (Computed Lat)',
     'ins_lon': '惯导: 经度 (Computed Lon)',
     'ins_alt': '惯导: 高度 (WGS-84)',
-    'ins_vn': '惯导: 北向速度 (North Vel)',
-    'ins_vw': '惯导: 西向速度 (West Vel)',
-    'ins_vu': '惯导: 垂向速度 (Up Vel)',
+    'ins_vn':  '惯导: 北向速度 (North Vel)',
+    'ins_vw':  '惯导: 西向速度 (West Vel)',
+    'ins_vu':  '惯导: 垂向速度 (Up Vel)',
 
     # 惯导加速度 (INS Acc) [cite: 664]
     'ins_acc_x': '惯导: X轴加速度',

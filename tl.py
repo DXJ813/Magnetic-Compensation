@@ -8,10 +8,10 @@ import matplotlib.font_manager as fm
 
 # ================= 科研配色定义 =================
 C_TRUTH = "#F40606"  # 代表真值基准
-C_RAW = "#FE6C04"  # 代表原始的、受污染的输入
-C_COMP = "#009EF9"  # 代表补偿后的结果
+C_RAW   = "#FE6C04"  # 代表原始的、受污染的输入
+C_COMP  = "#009EF9"  # 代表补偿后的结果
 C_INTER = "#00FB60"  # 代表预测的干扰信号
-C_GRID = "#B0B0B0"  # 用于网格线
+C_GRID  = "#B0B0B0"  # 用于网格线
 
 # 设置全局绘图风格参数 (可选，统一字体等)
 plt.rcParams.update(
@@ -41,8 +41,8 @@ CONFIG_TESTS = [("Flt1003", 1003.02, "Test Set 2"), ("Flt1007", 1007.02, "Test S
 
 # --- 传感器定义 ---
 INPUT_SENSOR = "mag_5_uc"  # 输入mag5
-TRUTH_SENSOR = "mag_1_c"  # 真值mag1
-FLUX_SENSOR = "flux_b"  # 磁通门b
+TRUTH_SENSOR = "mag_1_c"   # 真值mag1
+FLUX_SENSOR = "flux_b"     # 磁通门b
 
 
 def configure_chinese_font():
@@ -192,7 +192,7 @@ class TLModul:
         y_train = y_filt[valid_idx]
 
         if len(y_train) < 100:
-            print("❌ 有效训练样本不足！")
+            print("有效训练样本不足！")
             return None
 
         ATA = A_train.T @ A_train  # 计算自相关矩阵，@矩阵乘法
@@ -216,7 +216,7 @@ class TLModul:
         # 3. 耦合复杂度 (L1 Norm)
         l1_norm = np.mean(np.abs(self.coeffs))
 
-        print(f"✅ 训练成功。模型诊断报告:")
+        print(f"训练成功。模型诊断报告:")
         print(
             f"[1] 干扰强度 (物理): {intensity_nt:.2f} nT  (飞机在机动时产生的实际磁噪声)"
         )
@@ -241,7 +241,7 @@ def load_line_data(file_key, line_num):
     path = DATA_PATHS[file_key]
 
     if not os.path.exists(path):
-        print(f"❌ 文件不存在: {path}")
+        print(f"文件不存在: {path}")
         return None
 
     print(f"📂 读取 {file_key} -> Line {line_num} ...")
@@ -250,7 +250,7 @@ def load_line_data(file_key, line_num):
         mask = np.abs(lines - line_num) < 0.001
 
         if np.sum(mask) == 0:
-            print(f"⚠️  未找到 Line {line_num}")
+            print(f"未找到 Line {line_num}")
             return None
 
         data = {}

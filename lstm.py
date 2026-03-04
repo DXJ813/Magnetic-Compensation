@@ -14,11 +14,12 @@ from sklearn.preprocessing import StandardScaler
 from torch.utils.data import DataLoader, TensorDataset
 
 # ==========================================
-#              全局参数配置
+#                  超参数
 # ==========================================
+
 HYPER_PARAMS = {
     "FS": 10.0,             # 采样率
-    "SEQ_LEN": 5,           # 序列长度
+    "SEQ_LEN": 500,         # 序列长度
     "BATCH_SIZE": 2048,     # 批次大小
     "EPOCHS": 100,          # 训练轮数
     "LEARNING_RATE": 0.001, # 学习率
@@ -26,7 +27,7 @@ HYPER_PARAMS = {
     # --- 模型结构 ---
     "HIDDEN_SIZE": 256,     # LSTM 隐藏层维度
     "NUM_LAYERS": 2,        # LSTM 层数
-    "DROPOUT": 0.2,         # 丢弃率
+    "DROPOUT": 0.2,         # 丢弃
      
     # --- 优化目标 ---
     "LOSS_TYPE": "Huber",   # 损失函数类型 
@@ -34,10 +35,10 @@ HYPER_PARAMS = {
     "WEIGHT_DECAY": 1e-5,   # L2正则化系数
     
     # --- 备注信息  ---
-    "note": "Huber loss, SEQ_LEN: 5"
+    "note": ""
 }
 
-MODEL_SAVE_PATH = "/home/dxj/Models/TL model/lstm_model6.pth"
+MODEL_SAVE_PATH = "/home/dxj/Models/TL model/lstm_model11.pth"
 
 # ================= 数据集路径 =================
 DATA_PATHS = {
@@ -106,10 +107,8 @@ class LSTMRobustCompensator:
         self.scaler_y = StandardScaler()
         self.trained = False
         
-        # [新增] 用于存储 Loss 历史
         self.loss_history = [] 
 
-    # === 保存功能: 增加保存 loss_history ===
     def save_state(self, path):
         state = {
             'model_state': self.model.state_dict(),
@@ -120,20 +119,19 @@ class LSTMRobustCompensator:
             'loss_history': self.loss_history  # [新增] 保存Loss列表
         }
         torch.save(state, path)
-        print(f"💾 模型、配置及训练日志已保存至: {path}")
-        print(f"📝 备注信息: {self.config['note']}")
+        print(f"模型、配置及训练日志已保存至: {path}")
+        print(f"备注信息: {self.config['note']}")
 
-    # === 加载功能: 增加读取 loss_history ===
     def load_state(self, path):
         if not os.path.exists(path):
             return False
         
-        print(f"📂 正在加载模型: {path} ...")
+        print(f"正在加载模型: {path} ...")
         checkpoint = torch.load(path, map_location=DEVICE, weights_only=False)
         
         if 'config' in checkpoint:
             loaded_config = checkpoint['config']
-            print("✅ 发现内置配置信息:")
+            print("发现内置配置信息:")
             print(json.dumps(loaded_config, indent=4, ensure_ascii=False))
             self.config = loaded_config 
         
@@ -148,11 +146,10 @@ class LSTMRobustCompensator:
         self.scaler_y = checkpoint['scaler_y']
         self.trained = checkpoint['trained']
         
-        # [新增] 读取 Loss 历史 (兼容旧模型，如果没有则为空列表)
         self.loss_history = checkpoint.get('loss_history', [])
         
         self.model.eval()
-        print("✅ 模型加载成功！")
+        print("模型加载成功！")
         return True
 
     def bandpass_filter(self, data, low=0.1, high=0.6, order=4):
@@ -181,8 +178,8 @@ class LSTMRobustCompensator:
 
     def fit(self, mag, flux_x, flux_y, flux_z):
         cfg = self.config
-        print(f"🚀 开始训练 (Batch={cfg['BATCH_SIZE']}, Epochs={cfg['EPOCHS']})")
-        print(f"🔧 策略: Loss={cfg['LOSS_TYPE']}(delta={cfg['LOSS_DELTA']}), Dropout={cfg['DROPOUT']}")
+        print(f"开始训练 (Batch={cfg['BATCH_SIZE']}, Epochs={cfg['EPOCHS']})")
+        print(f"策略: Loss={cfg['LOSS_TYPE']}(delta={cfg['LOSS_DELTA']}), Dropout={cfg['DROPOUT']}")
 
         # 清空 Loss 记录，重新开始记录
         self.loss_history = [] 
@@ -234,20 +231,18 @@ class LSTMRobustCompensator:
                 optimizer.step()
                 epoch_loss += loss.item()
 
-            # [新增] 计算本轮平均 Loss 并存入历史列表
             avg_loss = epoch_loss / len(loader)
             self.loss_history.append(avg_loss)
 
             if (epoch + 1) % 10 == 0:
                 print(f"   Epoch [{epoch+1}/{cfg['EPOCHS']}] Loss: {avg_loss:.6f}")
 
-        print(f"✅ 训练完成，耗时: {time.time()-start_time:.1f}s")
+        print(f"训练完成，耗时: {time.time()-start_time:.1f}s")
         self.trained = True
 
-    # [新增] 绘制 Loss 曲线的方法
     def plot_loss(self):
         if not self.loss_history:
-            print("⚠️ 没有 Loss 记录，无法绘图。")
+            print("没有 Loss 记录，无法绘图。")
             return
         
         plt.figure(figsize=(10, 5))
@@ -346,7 +341,7 @@ def evaluate_and_plot(compensator, data, title_prefix):
     std_pre = np.std(noise_pre[valid])
     std_post = np.std(noise_post[valid])
     ir = std_pre / std_post if std_post > 0 else 0
-    print(f"\n📊 [{title_prefix}] IR: {ir:.2f} (Std: {std_pre:.3f} -> {std_post:.3f})")
+    print(f"\n[{title_prefix}] IR: {ir:.2f} (Std: {std_pre:.3f} -> {std_post:.3f})")
 
     t_valid = (np.arange(len(mag_in)) / compensator.config["FS"])[valid]
     
@@ -430,15 +425,15 @@ def main():
     if os.path.exists(MODEL_SAVE_PATH):
         success = compensator.load_state(MODEL_SAVE_PATH)
         if not success:
-            print("⚠️ 加载失败，开始重新训练...")
+            print("加载失败，开始重新训练...")
             compensator.fit(train_data["mag_in"], train_data["flux_x"], train_data["flux_y"], train_data["flux_z"])
             compensator.save_state(MODEL_SAVE_PATH)
     else:
-        print(f"⚠️ 未找到 {MODEL_SAVE_PATH}，开始使用新参数训练...")
+        print(f"未找到 {MODEL_SAVE_PATH}，开始使用新参数训练...")
         compensator.fit(train_data["mag_in"], train_data["flux_x"], train_data["flux_y"], train_data["flux_z"])
         compensator.save_state(MODEL_SAVE_PATH)
 
-    # [新增] 绘制 Loss 曲线
+    # 绘制 Loss 曲线
     print("\n" + "=" * 60)
     print("📉 训练损失曲线")
     print("=" * 60)
